@@ -35,7 +35,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ============================================================================
 # Clone and Install vvzapi Scraper
 # ============================================================================
-RUN git clone --depth 1 https://github.com/markbeep/vvzapi.git /app/vvzapi
+# Pinned to a known commit so a change upstream cannot reach the image unreviewed.
+ARG VVZAPI_COMMIT=6d609d090d9724d71c4a4bc7a4089cf4b22f8db9
+RUN git init -q /app/vvzapi \
+    && git -C /app/vvzapi remote add origin https://github.com/markbeep/vvzapi.git \
+    && git -C /app/vvzapi fetch -q --depth 1 origin "$VVZAPI_COMMIT" \
+    && git -C /app/vvzapi checkout -q FETCH_HEAD
 
 WORKDIR /app/vvzapi
 RUN uv sync
@@ -47,7 +52,7 @@ RUN mkdir -p /app/vvzapi/.scrapy
 # Install MCP Server
 # ============================================================================
 WORKDIR /app
-RUN uv pip install --system mcp
+RUN uv pip install --system mcp==1.23.1
 
 # ============================================================================
 # Copy Application Files
