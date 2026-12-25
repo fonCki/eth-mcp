@@ -138,7 +138,10 @@ server = Server("eth-vvz")
 
 def get_db_connection():
     """Get database connection."""
-    return sqlite3.connect(str(DB_PATH))
+    # Open read-only: queries come from the model, and nothing here may write.
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    conn.execute("PRAGMA query_only = ON")
+    return conn
 
 
 @server.list_resources()
@@ -243,7 +246,7 @@ async def call_tool(name: str, arguments: dict):
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
-            cursor.execute(f"PRAGMA table_info({table_name})")
+            cursor.execute("SELECT * FROM pragma_table_info(?)", (table_name,))
             columns = cursor.fetchall()
             conn.close()
 
